@@ -18,7 +18,7 @@ class _LoginPageState extends State<LoginPage> {
   bool _isLoading = false;
 
   Future<void> _login() async {
-    final email = _emailController.text;
+    var email = _emailController.text.trim();
     final password = _passwordController.text;
 
     if (email.isEmpty || password.isEmpty) {
@@ -28,7 +28,13 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
+    // ID girilmişse @example.com ekle
+    if (!email.contains('@')) {
+      email = "$email@example.com";
+    }
+
     setState(() => _isLoading = true);
+    final messenger = ScaffoldMessenger.of(context);
 
     try {
       // Demo login fallback
@@ -47,8 +53,9 @@ class _LoginPageState extends State<LoginPage> {
         password: password,
       );
 
+      if (!mounted) return;
       if (res.session == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           const SnackBar(content: Text("Login başarısız")),
         );
         setState(() => _isLoading = false);
@@ -73,11 +80,13 @@ class _LoginPageState extends State<LoginPage> {
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      if (!mounted) return;
+      messenger.showSnackBar(
         SnackBar(content: Text('Hata: $e')),
       );
     }
 
+    if (!mounted) return;
     setState(() => _isLoading = false);
   }
 
@@ -154,44 +163,48 @@ class _LoginPageState extends State<LoginPage> {
                             onPressed: _isLoading ? null : _login,
                             style: FilledButton.styleFrom(
                               backgroundColor: const Color(0xFFF2AB44),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                             child: _isLoading
                                 ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
+                                    height: 24,
+                                    width: 24,
                                     child: CircularProgressIndicator(
+                                      strokeWidth: 2,
                                       valueColor: AlwaysStoppedAnimation<Color>(
-                                        Colors.black,
-                                      ),
+                                          Color(0xFF1E2631)),
                                     ),
                                   )
                                 : const Text(
                                     "Login",
                                     style: TextStyle(
-                                      color: Colors.black,
+                                      color: Color(0xFF1E2631),
                                       fontWeight: FontWeight.bold,
+                                      fontSize: 18,
                                     ),
                                   ),
                           ),
                         ),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const RegisterPage(),
-                              ),
-                            );
-                          },
-                          child: const Text(
-                            "Don't have an account? Sign Up",
-                            style: TextStyle(
-                              color: Color(0xFF1E2631),
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        )
                       ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const RegisterPage()),
+                    );
+                  },
+                  child: const Text(
+                    "Don't have an account? Sign Up",
+                    style: TextStyle(
+                      color: Color(0xFFF2AB44),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
                     ),
                   ),
                 ),

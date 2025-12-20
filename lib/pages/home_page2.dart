@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'login_page.dart';
+import 'admin_members_page.dart';
+import 'admin_packages_page.dart';
 
 class HomePage2 extends StatefulWidget {
   const HomePage2({super.key});
@@ -91,7 +93,7 @@ class _HomePage2State extends State<HomePage2> {
         loadingGenderData = false;
       });
     } catch (e) {
-      print('Error loading gender distribution: $e');
+     debugPrint('Error loading gender distribution: $e');
       setState(() {
         loadingGenderData = false;
       });
@@ -112,6 +114,26 @@ class _HomePage2State extends State<HomePage2> {
         ),
         iconTheme: const IconThemeData(color: Color(0xFFF2AB44)),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.people, color: Color(0xFFF2AB44)),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const AdminMembersPage()),
+              );
+            },
+            tooltip: 'Manage Members',
+          ),
+          IconButton(
+            icon: const Icon(Icons.card_membership, color: Color(0xFFF2AB44)),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const AdminPackagesPage()),
+              );
+            },
+            tooltip: 'Manage Packages',
+          ),
           IconButton(
             icon: const Icon(Icons.logout, color: Color(0xFFF2AB44)),
             onPressed: () async {
@@ -200,7 +222,7 @@ class _HomePage2State extends State<HomePage2> {
                     ),
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
-                      value: newEquipmentCategory,
+                      initialValue: newEquipmentCategory,
                       dropdownColor: const Color(0xFF2A3847),
                       decoration: const InputDecoration(
                         labelText: "Category",

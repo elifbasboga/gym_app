@@ -28,5 +28,9 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Profil fotoğrafı yüklemek için fotoğraf kitaplığınıza erişmemiz gerekiyor.</string>
+	<key>NSDocumentUsageDescription</key>
+	<string>Profil fotoğrafı seçmek için dosyalara erişim gerekiyor.</string>
 </dict>
 </plist>

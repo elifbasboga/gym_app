@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/member.dart';
 
@@ -55,6 +57,25 @@ class MemberService {
 				.update(patch)
 				.eq('id', id)
 				.eq('owner', uid);
+	}
+
+	Future<void> adminUpdateMember(int id, Map<String, dynamic> patch) async {
+		await _client
+				.from('members')
+				.update(patch)
+				.eq('id', id);
+	}
+
+	Future<String> uploadAvatar({required int memberId, required File file}) async {
+		final uid = _uid;
+		if (uid == null) throw StateError('Oturum yok');
+		final path = 'avatars/$uid/${DateTime.now().millisecondsSinceEpoch}.jpg';
+		await _client.storage
+				.from('avatars')
+				.upload(path, file, fileOptions: const FileOptions(cacheControl: '3600', upsert: true));
+		final publicUrl = _client.storage.from('avatars').getPublicUrl(path);
+		await updateMember(memberId, {'avatar_url': publicUrl});
+		return publicUrl;
 	}
 }
 

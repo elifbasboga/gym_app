@@ -11,6 +11,7 @@ class Member {
   final DateTime? packageEndDate;
   final int? remainingDays;
   final String membershipStatus;
+  final String? avatarUrl;
 
   Member({
     this.id,
@@ -25,6 +26,7 @@ class Member {
     this.packageEndDate,
     this.remainingDays,
     required this.membershipStatus,
+    this.avatarUrl,
   });
 
   factory Member.fromMap(Map<String, dynamic> m) {
@@ -41,6 +43,7 @@ class Member {
       packageEndDate: m['packageenddate'] != null ? DateTime.parse(m['packageenddate']) : null,
       remainingDays: m['remainingdays'] as int?,
       membershipStatus: m['membershipstatus'] as String? ?? '',
+      avatarUrl: m['avatar_url'] as String?,
     );
   }
 
@@ -58,6 +61,39 @@ class Member {
       'packageenddate': packageEndDate?.toIso8601String(),
       'remainingdays': remainingDays,
       'membershipstatus': membershipStatus,
+      if (avatarUrl != null) 'avatar_url': avatarUrl,
     };
+  }
+
+  Member copyWith({
+    int? id,
+    String? nationalID,
+    String? fullName,
+    String? email,
+    String? gender,
+    int? birthYear,
+    String? memberType,
+    int? currentPackageID,
+    DateTime? packageStartDate,
+    DateTime? packageEndDate,
+    int? remainingDays,
+    String? membershipStatus,
+    String? avatarUrl,
+  }) {
+    return Member(
+      id: id ?? this.id,
+      nationalID: nationalID ?? this.nationalID,
+      fullName: fullName ?? this.fullName,
+      email: email ?? this.email,
+      gender: gender ?? this.gender,
+      birthYear: birthYear ?? this.birthYear,
+      memberType: memberType ?? this.memberType,
+      currentPackageID: currentPackageID ?? this.currentPackageID,
+      packageStartDate: packageStartDate ?? this.packageStartDate,
+      packageEndDate: packageEndDate ?? this.packageEndDate,
+      remainingDays: remainingDays ?? this.remainingDays,
+      membershipStatus: membershipStatus ?? this.membershipStatus,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+    );
   }
 }

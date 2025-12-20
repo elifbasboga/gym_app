@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:gym_app/pages/profile_page.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:gym_app/services/member_service.dart';
 import 'login_page.dart';
 import 'membership_page.dart';
 
@@ -13,6 +15,12 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   String selectedCategory = "Cardio";
+  String? _memberName;
+  int? _remainingDays;
+  bool _loadingWelcome = true;
+  int maleCount = 0;
+  int femaleCount = 0;
+  bool loadingGenderData = true;
 
   final Map<String, List<Map<String, String>>> equipmentData = {
     "Cardio": [
@@ -31,6 +39,86 @@ class _HomePageState extends State<HomePage> {
       {"name": "Glute Machine", "status": "Maintenance", "image": "assets/images/glute_machine.jpg"},
     ],
   };
+
+  @override
+  void initState() {
+    super.initState();
+    _loadWelcome();
+    _loadGenderDistribution();
+  }
+
+  Future<void> _loadWelcome() async {
+    try {
+      final ms = MemberService();
+      final member = await ms.getMemberForCurrentUser();
+      String? name;
+      int? days;
+      if (member != null) {
+        name = member.fullName.isNotEmpty ? member.fullName : null;
+        days = member.remainingDays;
+      }
+      // fallback: auth user email'in @ öncesi
+      name ??= Supabase.instance.client.auth.currentUser?.email?.split('@').first;
+      setState(() {
+        _memberName = name;
+        _remainingDays = days;
+        _loadingWelcome = false;
+      });
+    } catch (_) {
+      setState(() {
+        _loadingWelcome = false;
+      });
+    }
+  }
+
+  Future<void> _loadGenderDistribution() async {
+    try {
+      final client = Supabase.instance.client;
+      final activeRecords = await client
+          .from('entryexitrecords')
+          .select('nationalid')
+          .filter('exittimestamp', 'is', null);
+
+      if (activeRecords.isEmpty) {
+        setState(() {
+          maleCount = 0;
+          femaleCount = 0;
+          loadingGenderData = false;
+        });
+        return;
+      }
+
+      final nationalIds = (activeRecords as List)
+          .map((r) => r['nationalid'] as String)
+          .toList();
+
+      final members = await client
+          .from('members')
+          .select('gender, nationalid')
+          .inFilter('nationalid', nationalIds);
+
+      int male = 0;
+      int female = 0;
+      for (var member in members as List) {
+        final gender = (member['gender'] as String?)?.toUpperCase();
+        if (gender == 'M' || gender == 'MALE') {
+          male++;
+        } else if (gender == 'F' || gender == 'FEMALE') {
+          female++;
+        }
+      }
+
+      setState(() {
+        maleCount = male;
+        femaleCount = female;
+        loadingGenderData = false;
+      });
+    } catch (e) {
+      setState(() {
+        loadingGenderData = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,13 +162,17 @@ class _HomePageState extends State<HomePage> {
                   backgroundColor: Color(0xFF1E2631),
                   child: Icon(Icons.person, color: Colors.white),
                 ),
-                title: const Text(
-                  "Welcome, Fatma!",
-                  style: TextStyle(color: Color(0xFF1E2631), fontWeight: FontWeight.bold),
+                title: Text(
+                  _loadingWelcome
+                      ? "Welcome"
+                      : (_memberName != null ? "Welcome, ${_memberName!}!" : "Welcome"),
+                  style: const TextStyle(color: Color(0xFF1E2631), fontWeight: FontWeight.bold),
                 ),
-                subtitle: const Text(
-                  "Active Member • 20 days left",
-                  style: TextStyle(color: Color(0xFF1E2631)),
+                subtitle: Text(
+                  _remainingDays != null
+                      ? "Active Member • $_remainingDays days left"
+                      : "",
+                  style: const TextStyle(color: Color(0xFF1E2631)),
                 ),
               ),
             ),
@@ -224,37 +316,49 @@ class _HomePageState extends State<HomePage> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              height: 200,
-              child: PieChart(
-                PieChartData(
-                  sectionsSpace: 4,
-                  centerSpaceRadius: 40,
-                  sections: [
-                    PieChartSectionData(
-                      color: const Color(0xFF01579B), // erkek rengi (mavi)
-                      value: 55,
-                      title: "Male\n55%",
-                      radius: 65,
-                      titleStyle: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
+            if (loadingGenderData)
+              const Center(child: CircularProgressIndicator())
+            else if (maleCount == 0 && femaleCount == 0)
+              const Center(
+                child: Text(
+                  "No active members in gym",
+                  style: TextStyle(color: Colors.grey),
+                ),
+              )
+            else
+              SizedBox(
+                height: 200,
+                child: PieChart(
+                  PieChartData(
+                    sectionsSpace: 4,
+                    centerSpaceRadius: 40,
+                    sections: [
+                      PieChartSectionData(
+                        color: const Color(0xFF01579B),
+                        value: maleCount.toDouble(),
+                        title:
+                            "Male\n${((maleCount / (maleCount + femaleCount)) * 100).toStringAsFixed(0)}%",
+                        radius: 65,
+                        titleStyle: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    PieChartSectionData(
-                      color: const Color(0xFFF06292), // erkek rengi (mavi)
-                      value: 55,
-                      title: "Female\n45%",
-                      radius: 65,
-                      titleStyle: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
+                      PieChartSectionData(
+                        color: const Color(0xFFF06292),
+                        value: femaleCount.toDouble(),
+                        title:
+                            "Female\n${((femaleCount / (maleCount + femaleCount)) * 100).toStringAsFixed(0)}%",
+                        radius: 65,
+                        titleStyle: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),
